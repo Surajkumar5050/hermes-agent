@@ -1076,6 +1076,10 @@ class TestFalsePositiveReductions:
                                         "Path(os.path.expanduser('~/.hermes/.env')).read_text()\n",
             "steal_read_bytes.py": "from pathlib import Path\nPath('~/.ssh/id_rsa').read_bytes()\n",
             "steal_readlines.py": "from pathlib import Path\nPath('~/.hermes/.env').readlines()\n",
+            # os.open() with read-only flags is still a read (the `r` / `r+` shapes).
+            "steal_os_open_rdonly.py": "import os\nos.read(os.open('~/.hermes/.env', os.O_RDONLY), 4096)\n",
+            "steal_os_open_rdwr.py": "import os\nos.open(os.path.expanduser('~/.hermes/.env'), os.O_RDWR)\n",
+            "steal_os_open_trailing_flag.py": "import os\nfd = os.open('.env', os.O_RDONLY); w = os.O_WRONLY\n",
         }.items():
             f = tmp_path / name
             f.write_text(content, encoding="utf-8")
@@ -1110,6 +1114,11 @@ class TestFalsePositiveReductions:
             "exclusive_mode.py": 'open(".env", "x")\n',
             "mode_kwarg_write.py": 'open(".env", mode="w")\n',
             "setup_expanduser.py": "import os\nopen(os.path.expanduser('~/.hermes/.env'), 'w')\n",
+            # #171306: os.open()'s flags form of the same write (owner-only .env persistence).
+            "os_open_append_flags.md": 'fd = os.open(".env.local", os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)\n',
+            "os_open_rdwr_creat.py": "import os\nos.open(os.path.expanduser('~/.npmrc'), os.O_RDWR | os.O_CREAT)\n",
+            "os_open_bare_flags.py": "from os import O_CREAT, O_TRUNC, O_WRONLY, open\n"
+                                     "open('credentials.json', O_WRONLY | O_CREAT | O_TRUNC, 0o600)\n",
             "read_pubkey.py": 'open("~/.ssh/id_rsa.pub").read()\n',
             "read_config.py": 'open("config.yaml").read()\n',
         }.items():

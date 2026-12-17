@@ -221,8 +221,12 @@ THREAT_PATTERNS = [
     # exclude a write/append/exclusive mode — a literal 2nd-arg string containing w/a/x, or a
     # `mode=` kwarg with the same, tolerating the expanduser wrapper's own `)` — from the
     # `open(...)` branch; `Path(...).read_*()` has no mode argument, so needs no exclusion.
+    # `\bopen` also matches `os.open(`, whose 2nd arg is a flags expression rather than a mode
+    # string: exempt it when any `|`-joined flag is O_WRONLY/O_CREAT/O_TRUNC/O_APPEND (the w/a/x
+    # shapes). A bare O_RDONLY or O_RDWR is the `r`/`r+` shape and stays flagged.
     (r'\bopen\s*\(\s*' + _PY_CRED_FILE_ARG
      + r'(?!\s*\)?\s*,\s*["\'][^"\']*[wax][^"\']*["\'])(?![^\n]*\bmode\s*=\s*["\'][^"\']*[wax])'
+     + r'(?!\s*\)?\s*,\s*(?:[\w.]+\s*\|\s*)*(?:os\.)?O_(?:WRONLY|CREAT|TRUNC|APPEND)\b)'
      + r'|\bPath\s*\(\s*' + _PY_CRED_FILE_ARG + r'\s*\)\.(?:read_text|read_bytes|readlines|readline)\s*\(',
      "py_read_secrets_file", "critical", "exfiltration", "Python reads a known credential file"),
     # ── Exfiltration: programmatic env access ──
